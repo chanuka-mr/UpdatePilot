@@ -27,7 +27,9 @@ test("recent activity merges scans and executions by most recent time", () => {
   });
   assert.equal(result.length, 2);
   assert.equal(result[0].kind, "update");
+  assert.equal(result[0].appName, "Example");
   assert.equal(result[0].href, "/updates/executions/exec-1");
+  assert.equal(result[1].appName, null);
   assert.equal(result[1].title, "Inventory scan job");
   assert.equal(result[1].href, "/history");
 });

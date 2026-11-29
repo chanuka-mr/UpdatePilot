@@ -9,6 +9,7 @@ import { executionStatus, inferTone, type StatusTone } from '../../lib/status';
 type DashboardActivity = {
   id: string;
   kind: 'scan' | 'preview' | 'verify' | 'update';
+  appName?: string | null;
   title: string;
   status: string;
   detail: string | null;
@@ -85,7 +86,7 @@ function RecentActivityPanel({ items }: { items: DashboardActivity[] }) {
       <div><h2 className="text-lg font-semibold">Recent activity</h2><p className="mt-1 text-xs text-muted">Latest stored scan and update events from this device.</p></div>
     </div>
     {items.length ? <div className="overflow-x-auto"><table className="w-full"><thead><tr><th>Activity</th><th>Status</th><th>Time</th><th>Details</th></tr></thead><tbody>{items.map(item => <tr key={item.id}>
-      <td>{item.href ? <Link href={item.href} className="font-semibold hover:text-primary">{item.title}</Link> : <span className="font-semibold">{item.title}</span>}</td>
+      <td><div className="flex items-center gap-3">{item.appName ? <AppIcon name={item.appName}/> : <span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-inset text-primary"><Activity size={22}/></span>}<div className="min-w-0">{item.href ? <Link href={item.href} className="font-semibold hover:text-primary">{item.title}</Link> : <span className="font-semibold">{item.title}</span>}</div></div></td>
       <td><Badge tone={activityTone(item)}>{activityLabel(item)}</Badge></td>
       <td className="whitespace-nowrap text-xs text-muted"><span className="inline-flex items-center gap-1"><Clock3 size={14}/>{formatTime(item.at)}</span></td>
       <td className="max-w-xs truncate text-xs text-muted" title={item.detail ?? ''}>{item.detail ?? 'No additional details'}</td>

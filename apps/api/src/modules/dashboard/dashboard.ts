@@ -14,6 +14,7 @@ export function summarizePackages(status: string, packages: PackageSummary[]) {
 export type DashboardActivity = {
   id: string;
   kind: "scan" | "preview" | "verify" | "update";
+  appName: string | null;
   title: string;
   status: string;
   detail: string | null;
@@ -39,6 +40,7 @@ export function summarizeRecentActivity(input: ActivityInput): DashboardActivity
   const jobs = input.jobs.map(job => ({
     id: `job:${job.id}`,
     kind: operationKind(job.operation),
+    appName: null,
     title: `${operationLabel(job.operation)} job`,
     status: job.state,
     detail: job.error,
@@ -48,6 +50,7 @@ export function summarizeRecentActivity(input: ActivityInput): DashboardActivity
   const executions = input.executions.map(execution => ({
     id: `execution:${execution.id}`,
     kind: "update" as const,
+    appName: execution.name,
     title: `Update: ${execution.name}`,
     status: execution.status,
     detail: execution.error ?? execution.message,
