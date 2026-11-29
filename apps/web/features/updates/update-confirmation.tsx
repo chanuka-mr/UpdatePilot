@@ -205,6 +205,8 @@ export function UpdateConfirmation({ recordId, name }: { recordId: string; name:
           : 'Requesting verification';
 
   const identityReady = !!preview && preview.selectionValidated && !!preview.targetVersion && !!preview.installerType && !!preview.installerSha256;
+  const scopeKnown = preview?.scope === 'user' || preview?.scope === 'machine';
+  const verificationRequestReady = identityReady && scopeKnown;
   const verificationReady = !!verification && verification.signature.status === 'Valid' && verification.architectureCompatible && verification.hashMatched;
   const canConfirm = identityReady && verificationReady && acknowledged && !confirmed && !starting && !readinessLoading && !!readiness?.canStart;
   const readinessBlockers = readiness?.blockers ?? [];
@@ -244,7 +246,7 @@ export function UpdateConfirmation({ recordId, name }: { recordId: string; name:
       <h2 className="flex items-center gap-2 text-lg font-semibold"><ShieldCheck size={20} className="text-blue-600" />Installer verification</h2>
       <p className="mt-2 text-sm text-muted">Download the exact installer to a temporary folder and check its SHA-256, Authenticode signature, and architecture. The installer is never executed, and temporary files are removed.</p>
       <div className="mt-4 flex flex-wrap items-center gap-3">
-        <button className="primary-button" disabled={!identityReady || verifying} onClick={() => void requestVerification()}>{verifying ? `Verifying - ${verifyPhase || 'requesting'}` : verification ? 'Re-verify installer' : 'Verify installer'}</button>
+        <button className="primary-button" disabled={!verificationRequestReady || verifying} onClick={() => void requestVerification()}>{verifying ? `Verifying - ${verifyPhase || 'requesting'}` : verification ? 'Re-verify installer' : 'Verify installer'}</button>
         {verification && <Badge tone={verificationReady ? 'success' : 'danger'}>{verificationReady ? 'Verification evidence recorded' : 'Verification incomplete'}</Badge>}
       </div>
       {(verifying || verification || verifyError) && (
@@ -266,6 +268,7 @@ export function UpdateConfirmation({ recordId, name }: { recordId: string; name:
       )}
       {verifyError && <p role="alert" className="mt-3 rounded-lg bg-red-50 p-3 text-sm text-red-700">{verifyError}</p>}
       {verifyBlockers.map(code => { const info = blockerInfo(code); return <div key={code} className="mt-2 rounded-lg bg-amber-50 p-3 text-xs text-amber-900"><strong>{info.label}.</strong> {info.description} {info.action}</div>; })}
+      {identityReady && !scopeKnown && <p role="alert" className="mt-3 rounded-lg bg-amber-50 p-3 text-sm text-amber-900">Verification is unavailable because UpdatePilot could not determine whether this app is installed for the current user or for all users. Run a fresh scan and preview after updating the Windows agent.</p>}
       {verifying && <p role="status" className="mt-3 text-sm text-muted">Keep the paired agent running. The download can take several minutes; no installer is executed.</p>}
       {verification && <dl className="mt-5 grid gap-4 rounded-lg border border-slate-200 p-5 sm:grid-cols-2">
         {[['Architecture', verification.architecture], ['Architecture compatibility', verification.architectureCompatible ? 'Compatible' : 'Not compatible'], ['SHA-256 match', verification.hashMatched ? 'Matched' : 'Not matched'], ['Signature status', verification.signature.status], ['Signer', verification.signature.signerSubject || 'Not available'], ['Signer thumbprint', verification.signature.signerThumbprint || 'Not available'], ['Timestamped', verification.signature.timestamped ? 'Yes' : 'No'], ['Publisher match', verification.publisherMatch], ['Verified at', new Date(verification.verifiedAt).toLocaleString()]].map(([label, value]) => <div key={label}><dt className="text-xs text-muted">{label}</dt><dd className="mt-1 break-all font-medium">{value}</dd></div>)}
