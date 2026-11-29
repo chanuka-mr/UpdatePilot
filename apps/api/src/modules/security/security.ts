@@ -5,13 +5,15 @@ const NVD_ENDPOINT = 'https://services.nvd.nist.gov/rest/json/cves/2.0';
 const NVD_CACHE_TTL = 6 * 60 * 60 * 1000;
 const NVD_PAGE_SIZE = 2000;
 const NVD_MAX_PAGES = 5;
+const SECURITY_SOURCE = 'NVD';
+const STALE_AFTER_MS = 24 * 60 * 60 * 1000;
 
 type CpeMatch = { vulnerable?: unknown; criteria?: unknown; versionStartIncluding?: unknown; versionStartExcluding?: unknown;
   versionEndIncluding?: unknown; versionEndExcluding?: unknown };
 type NvdCve = { id?: unknown; published?: unknown; lastModified?: unknown; descriptions?: unknown; metrics?: unknown;
   configurations?: unknown };
 type CacheEntry = { expiresAt: number; cves: NvdCve[]; truncated: boolean };
-type Finding = { cveId: string; description: string; severity: string; score: number | null; cvssVersion: string | null;
+type Finding = { source: string; cveId: string; description: string; severity: string; score: number | null; cvssVersion: string | null;
   published: string | null; lastModified: string | null; matchedRanges: string[]; url: string };
 export type SecurityFindingRow = {
   id: string; name: string; packageId: string; installedVersion: string | null; normalizedVersion: string | null;
@@ -28,6 +30,11 @@ let lastRequestAt = 0;
 const sleep = (ms: number) => new Promise<void>(resolve => setTimeout(resolve, ms));
 const string = (value: unknown) => typeof value === 'string' ? value : null;
 const number = (value: unknown) => typeof value === 'number' && Number.isFinite(value) ? value : null;
+
+export function isStaleSnapshot(scannedAt: Date | string, now = Date.now()) {
+  const time = scannedAt instanceof Date ? scannedAt.getTime() : Date.parse(scannedAt);
+  return Number.isFinite(time) && now - time > STALE_AFTER_MS;
+}
 
 function scheduled<T>(task: () => Promise<T>) {
   const run = requestChain.then(async () => {
@@ -216,7 +223,7 @@ function finding(cve: NvdCve, ranges: string[]): Finding | null {
   const id = string(cve.id);
   if (!id) return null;
   const cvss = severity(cve);
-  return { cveId: id, description: description(cve), severity: cvss.severity, score: cvss.score, cvssVersion: cvss.version,
+  return { source: SECURITY_SOURCE, cveId: id, description: description(cve), severity: cvss.severity, score: cvss.score, cvssVersion: cvss.version,
     published: string(cve.published), lastModified: string(cve.lastModified), matchedRanges: ranges,
     url: `https://nvd.nist.gov/vuln/detail/${encodeURIComponent(id)}` };
 }
@@ -227,7 +234,7 @@ export async function readSecurity(db: PrismaClient, deviceKey: string) {
     select: { id: true, scannedAt: true, device: { select: { name: true } },
       packages: { orderBy: { name: 'asc' }, select: { id: true, name: true, packageId: true, installedVersion: true } } },
   });
-  if (!snapshot) return { state: 'empty' as const };
+  if (!snapshot) return { state: 'empty' as const, source: SECURITY_SOURCE };
   const rows: SecurityFindingRow[] = [];
   let mapped = 0, packagesWithFindings = 0, unavailable = 0, truncatedProducts = 0;
   for (const pkg of snapshot.packages) {
@@ -269,7 +276,8 @@ export async function readSecurity(db: PrismaClient, deviceKey: string) {
   }
   const order: Record<string, number> = { findings: 0, none: 1, unavailable: 2, unparseable: 3, unmapped: 4 };
   rows.sort((left, right) => order[left.status] - order[right.status] || left.name.localeCompare(right.name));
-  return { state: 'ready' as const, deviceName: snapshot.device.name, snapshotId: snapshot.id, scannedAt: snapshot.scannedAt,
+  return { state: 'ready' as const, source: SECURITY_SOURCE, stale: isStaleSnapshot(snapshot.scannedAt),
+    deviceName: snapshot.device.name, snapshotId: snapshot.id, scannedAt: snapshot.scannedAt,
     checkedAt: new Date().toISOString(), nvdApiKeyConfigured: !!process.env.NVD_API_KEY,
     summary: { packages: snapshot.packages.length, mapped, packagesWithFindings, unavailable, truncatedProducts,
       unmapped: rows.filter(row => row.status === 'unmapped').length,
