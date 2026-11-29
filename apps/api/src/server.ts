@@ -1,7 +1,7 @@
 import { createServer, type IncomingMessage, type ServerResponse } from 'node:http';
 import { timingSafeEqual } from 'node:crypto';
 import { createDatabase } from './config/database.js';
-import { summarizePackages } from './modules/dashboard/dashboard.js';
+import { buildNextActions, summarizePackages, summarizeRecentActivity } from './modules/dashboard/dashboard.js';
 import { readCatalog } from './modules/catalog/catalog.js';
 import { readApplicationDetail, readUpdateDetail } from './modules/catalog/detail.js';
 import { exportCatalog } from './modules/catalog/export.js';
@@ -42,6 +42,7 @@ const port = Number(process.env.PORT || 4010);
 if (!Number.isInteger(port) || port < 1024 || port > 65535) {
   throw new Error('Invalid backend port.');
 }
+const executionEnabled = process.env.UPDATE_EXECUTION_ENABLED === 'true';
 
 function sendJson(res: ServerResponse, status: number, payload: unknown) {
   res.writeHead(status);
@@ -338,7 +339,27 @@ const server = createServer(async (req, res) => {
 
   if (!ownedDevice) {
     if (url.pathname === '/api/v1/dashboard') {
-      sendJson(res, 200, { state: 'empty', agentStatus: 'unpaired', lastSeenAt: null });
+      sendJson(res, 200, {
+        state: 'empty',
+        deviceId: null,
+        deviceName: 'No device enrolled',
+        agentStatus: 'unpaired',
+        lastSeenAt: null,
+        agentVersion: null,
+        executionEnabled,
+        recentActivity: [],
+        nextActions: buildNextActions({
+          hasDevice: false,
+          state: 'empty',
+          stale: false,
+          agentStatus: 'unpaired',
+          wingetStatus: 'not-requested',
+          warningCount: 0,
+          updatesAvailable: null,
+          activeJob: null,
+          executionEnabled,
+        }),
+      });
       return;
     }
     if (['/api/v1/applications', '/api/v1/updates', '/api/v1/history', '/api/v1/executions'].includes(url.pathname)) {
@@ -470,26 +491,77 @@ const server = createServer(async (req, res) => {
             },
           },
         });
-        return { scan, agent };
+        const jobs = await tx.scanJob.findMany({
+          where: { device: { key: deviceKey } },
+          orderBy: { createdAt: 'desc' },
+          take: 8,
+          select: {
+            id: true,
+            operation: true,
+            state: true,
+            error: true,
+            createdAt: true,
+            finishedAt: true,
+            updateExecutionId: true,
+          },
+        });
+        const executions = await tx.updateExecution.findMany({
+          where: { device: { key: deviceKey } },
+          orderBy: { createdAt: 'desc' },
+          take: 8,
+          select: {
+            id: true,
+            name: true,
+            status: true,
+            message: true,
+            error: true,
+            createdAt: true,
+            finishedAt: true,
+          },
+        });
+        const activeJob = await tx.scanJob.findFirst({
+          where: { device: { key: deviceKey }, state: { in: ['queued', 'running'] } },
+          orderBy: { createdAt: 'asc' },
+          select: { id: true, operation: true, state: true, updateExecutionId: true },
+        });
+        return { scan, agent, jobs, executions, activeJob };
       },
       { isolationLevel: 'RepeatableRead' },
     );
 
-    const { scan, agent } = result;
+    const { scan, agent, jobs, executions, activeJob } = result;
     const agentStatus = !agent
       ? 'unpaired'
       : isOnline(agent.lastSeenAt, agent.revokedAt)
         ? 'online'
         : 'offline';
     const lastSeenAt = agent?.lastSeenAt ?? null;
+    const recentActivity = summarizeRecentActivity({ jobs, executions });
+    const warningCount = scan && Array.isArray(scan.warnings) ? scan.warnings.length : 0;
+    const summary = scan ? summarizePackages(scan.wingetStatus, scan.packages) : null;
+    const stale = scan ? Date.now() - scan.scannedAt.getTime() > 24 * 60 * 60 * 1000 : false;
 
-    if (!scan) {
+    if (!scan || !summary) {
       sendJson(res, 200, {
         state: 'empty',
         deviceId: ownedDevice.id,
         deviceName: ownedDevice.name,
         agentStatus,
         lastSeenAt,
+        agentVersion: null,
+        executionEnabled,
+        recentActivity,
+        nextActions: buildNextActions({
+          hasDevice: true,
+          state: 'empty',
+          stale,
+          agentStatus,
+          wingetStatus: 'not-requested',
+          warningCount,
+          updatesAvailable: null,
+          activeJob,
+          executionEnabled,
+        }),
       });
       return;
     }
@@ -503,11 +575,25 @@ const server = createServer(async (req, res) => {
       importedAt: scan.importedAt,
       agentStatus,
       lastSeenAt,
-      stale: Date.now() - scan.scannedAt.getTime() > 24 * 60 * 60 * 1000,
+      agentVersion: null,
+      stale,
       wingetStatus: scan.wingetStatus,
-      warningCount: Array.isArray(scan.warnings) ? scan.warnings.length : 0,
+      warningCount,
       registryEntries: scan._count.applications,
-      ...summarizePackages(scan.wingetStatus, scan.packages),
+      executionEnabled,
+      recentActivity,
+      nextActions: buildNextActions({
+        hasDevice: true,
+        state: 'ready',
+        stale,
+        agentStatus,
+        wingetStatus: scan.wingetStatus,
+        warningCount,
+        updatesAvailable: summary.updatesAvailable,
+        activeJob,
+        executionEnabled,
+      }),
+      ...summary,
     });
   } catch {
     console.error('Dashboard database query failed.');
