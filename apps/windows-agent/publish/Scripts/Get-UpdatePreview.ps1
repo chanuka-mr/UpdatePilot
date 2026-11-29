@@ -3,6 +3,22 @@ param([Parameter(Mandatory=$true)][string]$RequestPath)
 $ErrorActionPreference='Stop'
 $ProgressPreference='SilentlyContinue'
 [Console]::OutputEncoding=New-Object System.Text.UTF8Encoding($false)
+
+function Get-InstalledWinGetScopes([string]$Winget,[string]$PackageId) {
+    # `winget list --scope` asks WinGet to filter the installed package set by
+    # scope. This is stronger than guessing from display names, and covers
+    # installers (such as Inno Setup) whose registry key is not a manifest
+    # ProductCode.
+    $scopes=@()
+    foreach ($scope in @('user','machine')) {
+        $output=& $Winget list --id $PackageId --exact --source winget --scope $scope --accept-source-agreements --disable-interactivity 2>$null | Out-String
+        if ($LASTEXITCODE -eq 0 -and $output -match [regex]::Escape($PackageId)) {
+            $scopes += $scope
+        }
+    }
+    return @($scopes | Sort-Object -Unique)
+}
+
 try {
     $request=Get-Content -LiteralPath $RequestPath -Raw | ConvertFrom-Json
     if ($request.packageId -notmatch '^[A-Za-z0-9][A-Za-z0-9.+_-]{0,199}$') { throw 'Invalid package identity' }
@@ -18,8 +34,13 @@ try {
     $result.targetVersion=[string]$catalog[0].Version
     $versionInfo=$catalog[0].GetPackageVersionInfo($result.targetVersion)
     $result.publisher=[string]$versionInfo.Publisher
-    # Exact catalog product identifiers only. Never correlate by display-name similarity.
-    $scopes=@()
+    # Ask WinGet for the scope of its exact installed-package match first. This
+    # does not infer scope from an application's display name or install path.
+    $winget=(Get-Command winget.exe -ErrorAction Stop).Source
+    $scopes=@(Get-InstalledWinGetScopes -Winget $winget -PackageId $request.packageId)
+
+    # Preserve the exact ProductCode lookup as a fallback for WinGet versions
+    # that cannot determine a scope. Never correlate by display-name similarity.
     $views=@([Microsoft.Win32.RegistryView]::Registry32)
     if ([Environment]::Is64BitOperatingSystem) {$views+= [Microsoft.Win32.RegistryView]::Registry64}
     foreach ($hive in @([Microsoft.Win32.RegistryHive]::LocalMachine,[Microsoft.Win32.RegistryHive]::CurrentUser)) {
@@ -42,7 +63,6 @@ try {
     # `winget show` chooses an installer for this device without downloading or
     # executing it. Only accept a version-pinned, exact-ID result with a declared
     # type and SHA-256. Text that cannot be parsed exactly is deliberately ignored.
-    $winget=(Get-Command winget.exe -ErrorAction Stop).Source
     $show=& $winget show --id $request.packageId --exact --version $result.targetVersion --source winget --accept-source-agreements --disable-interactivity 2>$null | Out-String
     if ($LASTEXITCODE -eq 0) {
         $selection=Get-WinGetInstallerSelection -Show $show
