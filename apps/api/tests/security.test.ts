@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { compareVersions, matchedRanges } from '../src/modules/security/security.js';
+import { compareVersions, isStaleSnapshot, matchedRanges } from '../src/modules/security/security.js';
 import { normalizeInstalledVersion, securityMappingFor } from '../src/modules/security/mappings.js';
 
 const anydesk = { vendor: 'anydesk', product: 'anydesk' };
@@ -47,6 +47,14 @@ test('non-Windows-only configurations are not treated as verified findings on th
   assert.equal(matchedRanges(linuxOnly, anydesk, '9.7.13'), null);
   const windows = cve('cpe:2.3:a:anydesk:anydesk:*:*:*:*:*:*:*:*', { versionEndIncluding: '9.9.9' }, 'windows');
   assert.deepEqual(matchedRanges(windows, anydesk, '9.7.13'), ['<= 9.9.9']);
+});
+
+test('security scan freshness marks snapshots older than 24 hours stale', () => {
+  const now = Date.parse('2026-11-30T12:00:00.000Z');
+  assert.equal(isStaleSnapshot('2026-11-29T11:59:59.000Z', now), true);
+  assert.equal(isStaleSnapshot('2026-11-29T12:00:00.000Z', now), false);
+  assert.equal(isStaleSnapshot(new Date('2026-11-29T13:00:00.000Z'), now), false);
+  assert.equal(isStaleSnapshot('not-a-date', now), false);
 });
 
 test('unbounded wildcard CPEs are not reported as verified findings', () => {
