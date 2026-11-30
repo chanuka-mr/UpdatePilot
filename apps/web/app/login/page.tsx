@@ -2,8 +2,8 @@
 
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { ShieldCheck } from 'lucide-react';
 import { ThemeToggle } from '../../components/ui/theme-toggle';
+import { BrandLogo } from '../../components/ui/brand';
 
 export default function LoginPage() {
   const router = useRouter();
@@ -40,17 +40,14 @@ export default function LoginPage() {
   return (
     <div className="flex min-h-screen items-center justify-center bg-background px-4 py-12">
       <div className="panel w-full max-w-md space-y-6 p-6 sm:p-8">
-        <div className="flex items-center gap-3">
-          <span className="flex size-10 items-center justify-center rounded-xl bg-primary text-on-primary">
-            <ShieldCheck size={24} />
-          </span>
-          <div>
-            <h1 className="text-lg font-semibold">UpdatePilot</h1>
-            <p className="text-xs text-muted">
-              {mode === 'login' ? 'Sign in to manage your Windows devices' : 'Create your private UpdatePilot account'}
-            </p>
+        <div className="space-y-2">
+          <div className="flex items-center justify-between">
+            <BrandLogo height={52} />
+            <ThemeToggle />
           </div>
-          <div className="ml-auto"><ThemeToggle /></div>
+          <p className="text-xs text-muted">
+            {mode === 'login' ? 'Sign in to manage your Windows devices' : 'Create your private UpdatePilot account'}
+          </p>
         </div>
 
         <form onSubmit={onSubmit} className="space-y-4">
