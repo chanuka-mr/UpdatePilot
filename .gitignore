@@ -66,8 +66,6 @@ web_modules/
 .yarn-integrity
 
 # dotenv environment variable files
-.env
-.env.*
 !.env.example
 
 # parcel-bundler cache (https://parceljs.org/)
@@ -164,3 +162,4 @@ apps/windows-agent/**/data/
 # Generated Prisma client
 backend/generated/
 apps/api/generated/
+config.bat

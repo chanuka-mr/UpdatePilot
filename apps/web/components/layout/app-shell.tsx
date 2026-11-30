@@ -2,7 +2,8 @@
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import { useEffect, useState, type ReactNode } from 'react';
-import { Bell, CircleHelp, Download, Grip, History, LayoutGrid, LogOut, Menu, Search, Settings, Shield, ShieldCheck, X } from 'lucide-react';
+import { Bell, CircleHelp, Download, Grip, History, LayoutGrid, LogOut, Menu, Search, Settings, Shield, X } from 'lucide-react';
+import { BrandLogo } from '../ui/brand';
 import { AgentStatusProvider, useAgentStatus } from '../providers/agent-status-provider';
 import { ThemeToggle } from '../ui/theme-toggle';
 
@@ -90,8 +91,8 @@ function AppShellContent({ children, user }: { children: ReactNode; user: UserIn
     <>
       <button aria-label="Close navigation" hidden={!open} onClick={() => setOpen(false)} className="fixed inset-0 z-40 bg-overlay md:hidden" />
       <aside className={`fixed inset-y-0 left-0 z-50 w-60 bg-surface shadow-sm transition-transform md:translate-x-0 ${open ? 'translate-x-0' : '-translate-x-full'}`}>
-        <Link href="/" className="flex h-16 items-center gap-2 px-4 text-base font-semibold">
-          <span className="flex size-8 items-center justify-center rounded-lg bg-primary text-on-primary"><ShieldCheck size={22} /></span>UpdatePilot
+        <Link href="/" className="flex h-16 items-center px-4">
+          <BrandLogo height={42} />
         </Link>
         <nav aria-label="Main navigation" className="space-y-1 p-2">
           {links.map(([href, label, Icon]) => (
