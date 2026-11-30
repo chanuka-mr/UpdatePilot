@@ -63,13 +63,13 @@ export function AgentControls({ compact = false }: { compact?: boolean }) {
         <button className="primary-button" disabled={busy || !status.online || status.activeJob} onClick={() => void action('scan')}>Scan Now</button>
         {compact ? <Link href="/settings" className="rounded-lg bg-inset px-3 py-2">Agent Settings</Link> : <>
           <button disabled={busy} className="rounded-lg bg-inset px-3 py-2" onClick={() => void action('pairing')}>Generate Pairing Code</button>
-          <button disabled={busy || !status.paired} className="rounded-lg bg-red-50 px-3 py-2 text-red-700" onClick={() => { if (window.confirm('Revoke the agent credential and interrupt pending jobs?')) void action('revoke'); }}>Revoke Agent</button>
+          <button disabled={busy || !status.paired} className="rounded-lg border border-danger-border bg-danger-surface px-3 py-2 text-danger-fg" onClick={() => { if (window.confirm('Revoke the agent credential and interrupt pending jobs?')) void action('revoke'); }}>Revoke Agent</button>
         </>}
       </div>
     </div>
     {status.job && <p role="status" className="rounded-lg bg-inset p-3 text-xs">Latest agent job ({jobLabel}): {status.job.state}{status.job.error ? ` - ${status.job.error}` : ''}</p>}
-    {(error || statusError) && <p role="alert" className="text-sm text-red-700">{error || statusError}</p>}
-    {!compact && pair && <div className="rounded-xl border border-blue-100 bg-blue-50 p-4">
+    {(error || statusError) && <p role="alert" className="text-sm text-danger-fg">{error || statusError}</p>}
+    {!compact && pair && <div className="rounded-xl border border-info-border bg-info-surface p-4">
       <h3 className="font-semibold">Single-use pairing code</h3>
       <p className="mt-2 select-all break-all font-mono text-sm">{pair.code}</p>
       <p className="mt-2 text-xs text-muted">Expires {new Date(pair.expiresAt).toLocaleTimeString()}. Keep this code private. Pairing again replaces the previous credential.</p>
@@ -84,28 +84,28 @@ export function AgentControls({ compact = false }: { compact?: boolean }) {
           <li>After pairing succeeds, run <strong className="text-foreground">Step 3</strong> and leave that PowerShell window open.</li>
         </ol>
       </div>
-      {agentDownloadUrl && <a className="inline-flex rounded-lg bg-inset px-3 py-2 font-medium text-foreground hover:bg-slate-200" href={agentDownloadUrl}>Download agent ZIP</a>}
-      <div className="overflow-hidden rounded-xl border border-slate-200">
+      {agentDownloadUrl && <a className="inline-flex rounded-lg bg-inset px-3 py-2 font-medium text-foreground hover:bg-border" href={agentDownloadUrl}>Download agent ZIP</a>}
+      <div className="overflow-hidden rounded-xl border border-border">
         <div className="flex items-center justify-between bg-inset px-3 py-2 text-xs font-medium text-foreground">
           <span>Step 1 — Download, install, and pair</span>
           <button className="text-primary" onClick={() => { void navigator.clipboard.writeText(installCommand); setCopiedInstall(true); }}>{copiedInstall ? 'Copied' : 'Copy'}</button>
         </div>
-        <pre className="overflow-auto bg-white p-3 text-xs">{installCommand}</pre>
+        <pre className="overflow-auto bg-surface p-3 text-xs">{installCommand}</pre>
       </div>
-      <p className="rounded-lg border border-amber-200 bg-amber-50 p-3 text-xs leading-5 text-amber-950"><strong>Copy commands exactly.</strong> Use <code>https://</code>, never <code>https\://</code>. The installer address ends in <code>/install.ps1</code>; do not use the website home-page address.</p>
-      <div className="overflow-hidden rounded-xl border border-slate-200">
+      <p className="notice notice--warning leading-5"><strong>Copy commands exactly.</strong> Use <code>https://</code>, never <code>https\://</code>. The installer address ends in <code>/install.ps1</code>; do not use the website home-page address.</p>
+      <div className="overflow-hidden rounded-xl border border-border">
         <div className="flex items-center justify-between bg-inset px-3 py-2 text-xs font-medium text-foreground">
           <span>Step 2 — Pair an agent that is already installed</span>
           <button className="text-primary" onClick={() => { void navigator.clipboard.writeText(pairCommand); setCopiedPair(true); }}>{copiedPair ? 'Copied' : 'Copy'}</button>
         </div>
-        <pre className="overflow-auto bg-white p-3 text-xs">{pairCommand}</pre>
+        <pre className="overflow-auto bg-surface p-3 text-xs">{pairCommand}</pre>
       </div>
-      <div className="overflow-hidden rounded-xl border border-slate-200">
+      <div className="overflow-hidden rounded-xl border border-border">
         <div className="flex items-center justify-between bg-inset px-3 py-2 text-xs font-medium text-foreground">
           <span>Step 3 — Start the agent listener after pairing</span>
           <button className="text-primary" onClick={() => { void navigator.clipboard.writeText(listenCommand); setCopiedListen(true); }}>{copiedListen ? 'Copied' : 'Copy'}</button>
         </div>
-        <pre className="overflow-auto bg-white p-3 text-xs">{listenCommand}</pre>
+        <pre className="overflow-auto bg-surface p-3 text-xs">{listenCommand}</pre>
       </div>
       <p>Machine-scope installers require an elevated agent process. Credentials stay encrypted on this Windows user account; PostgreSQL and user session secrets are never given to the agent.</p>
     </div>}

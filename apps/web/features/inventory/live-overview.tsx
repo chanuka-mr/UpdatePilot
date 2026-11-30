@@ -68,7 +68,7 @@ function NextActionsPanel({ actions }: { actions: DashboardAction[] }) {
       <span className="flex size-9 items-center justify-center rounded-xl bg-primary-soft text-primary"><ArrowRight size={20}/></span>
       <div><h2 className="text-lg font-semibold">Next actions</h2><p className="mt-1 text-xs text-muted">Ordered by what needs attention first. Nothing installs automatically.</p></div>
     </div>
-    <ol className="mt-5 space-y-3">{actions.map((action, index) => <li key={action.id} className="flex gap-3 rounded-xl border border-slate-100 bg-white p-4">
+    <ol className="mt-5 space-y-3">{actions.map((action, index) => <li key={action.id} className="flex gap-3 rounded-xl border border-border-subtle bg-surface p-4">
       <span className="flex size-7 shrink-0 items-center justify-center rounded-full bg-inset text-xs font-semibold text-muted">{index + 1}</span>
       <div className="min-w-0 flex-1">
         <div className="flex flex-wrap items-center gap-2"><h3 className="font-semibold">{action.title}</h3><Badge tone={action.tone}>Recommended</Badge></div>
@@ -110,7 +110,7 @@ export function LiveOverview() {
   return <><Heading title="Overview" description="Software inventory, agent state, recent activity, and clear next actions from the latest imported Windows scan."
     action={<button className="primary-button" disabled={loading} onClick={() => setRefresh(value => value + 1)}><RefreshCw size={17} className={loading ? 'animate-spin' : ''}/>Refresh scan data</button>}/>
     <AgentControls compact/>{loading && <div role="status" className="panel p-10 text-center text-muted">Loading the latest agent scan...</div>}
-    {error && <div role="alert" className="panel border border-red-100 p-6"><h2 className="font-semibold">Dashboard unavailable</h2><p className="mt-2 text-muted">{error}</p><button className="mt-4 text-primary underline" onClick={() => setRefresh(value => value + 1)}>Try again</button></div>}
+    {error && <div role="alert" className="panel border border-danger-border p-6"><h2 className="font-semibold">Dashboard unavailable</h2><p className="mt-2 text-muted">{error}</p><button className="mt-4 text-primary underline" onClick={() => setRefresh(value => value + 1)}>Try again</button></div>}
     {!loading && data?.state === 'empty' && <>
       <section className="panel p-10 text-center"><Database className="mx-auto text-primary"/><h2 className="mt-4 text-lg font-semibold">No imported scans yet</h2><p className="mt-2 text-muted">Enroll and pair a device, run Scan Now, then refresh this page. Agent state and next actions are shown below.</p></section>
       <NextActionsPanel actions={data.nextActions ?? []}/>
@@ -118,7 +118,7 @@ export function LiveOverview() {
     </>}
     {!loading && data?.state === 'ready' && <>
       <section className="panel p-5"><div className="flex flex-wrap items-center justify-between gap-3"><h2 className="font-semibold">{data.deviceName}</h2><div className="flex flex-wrap gap-2"><Badge tone={data.agentStatus === 'online' ? 'success' : data.agentStatus === 'offline' ? 'warning' : 'neutral'}>{agentLabel(data.agentStatus)}</Badge><Badge tone={data.executionEnabled ? 'success' : 'warning'}>{data.executionEnabled ? 'Installations enabled' : 'Installations disabled'}</Badge></div></div><p className="mt-2 text-sm text-muted">Last imported scan: {formatTime(data.scannedAt)}</p><p className="mt-1 text-xs text-muted">Imported {formatTime(data.importedAt)}{data.lastSeenAt ? ` | Agent last seen ${formatTime(data.lastSeenAt)}` : ''} · Agent connection status is shown above</p><p className="mt-1 text-xs text-muted">Agent version: {data.agentVersion ?? 'not reported by this agent protocol'}</p>
-        {(data.stale || data.warningCount || data.wingetStatus !== 'completed') && <p className="mt-3 rounded-lg bg-amber-50 p-3 text-xs text-amber-800">{data.stale ? 'Scan is over 24 hours old. ' : ''}{data.warningCount ? `${data.warningCount} scan warning(s). ` : ''}{data.wingetStatus !== 'completed' ? 'WinGet scan was not completed; update counts are unknown.' : ''}</p>}
+        {(data.stale || data.warningCount || data.wingetStatus !== 'completed') && <p className="mt-3 notice notice--warning">{data.stale ? 'Scan is over 24 hours old. ' : ''}{data.warningCount ? `${data.warningCount} scan warning(s). ` : ''}{data.wingetStatus !== 'completed' ? 'WinGet scan was not completed; update counts are unknown.' : ''}</p>}
       </section>
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">{[['Desktop registry entries', data.registryEntries, Grip], ['Updates available', data.updatesAvailable, Download], ['WinGet inventory entries', data.wingetEntries, Database]].map(([label,count,Icon]) => {const I=Icon as typeof Grip;return <section className="panel p-6" key={String(label)}><div className="flex justify-between gap-2"><h2 className="metric-label">{String(label)}</h2><I size={23} className="text-primary"/></div><p className="metric-number">{count === null || count === undefined ? 'Unknown' : String(count)}</p></section>;})}</div>
       <p className="text-xs text-muted">Registry and WinGet entries cover different sets and are not added together. Catalog matched: {data.matched ?? 'unknown'} · Unmatched: {data.unmatched ?? 'unknown'}. Unmatched entries are not classified as up to date.</p>

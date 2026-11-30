@@ -41,7 +41,7 @@ export function LiveRecordDetail({ id, updates }: { id: string; updates: boolean
     {error && <div role="alert" className="panel p-8"><h2 className="font-semibold">Record unavailable</h2><p className="mt-2 text-muted">{error}</p><button className="mt-3 text-primary underline" onClick={() => setRevision(value => value + 1)}>Try again</button></div>}
     {!loading && !error && data && !record && <div className="panel p-10 text-center"><h2 className="font-semibold">Record not found</h2><p className="mt-2 text-muted">This record is not part of the latest stored scan. Refresh the inventory or run a fresh scan.</p></div>}
     {record && <section className="panel overflow-hidden">
-      <div className="flex flex-wrap items-center justify-between gap-4 border-b border-slate-100 p-6">
+      <div className="flex flex-wrap items-center justify-between gap-4 border-b border-border-subtle p-6">
         <div className="flex items-center gap-3"><AppIcon name={record.name}/><div><h2 className="text-xl font-semibold">{record.name}</h2><p className="mt-1 break-all text-xs text-muted">{record.packageId || record.publisher || 'Registered desktop application'}</p></div></div>
         <Badge>{statusLabel[record.status] || record.status}</Badge>
       </div>
@@ -54,11 +54,11 @@ export function LiveRecordDetail({ id, updates }: { id: string; updates: boolean
           ['Record ID', record.id],
         ].map(([label, value]) => <div key={label}><dt className="text-xs text-muted">{label}</dt><dd className="mt-1 break-all font-medium">{value}</dd></div>)}
       </dl>
-      {record.availableVersions && record.availableVersions.length > 0 && <div className="border-t border-slate-100 p-6">
+      {record.availableVersions && record.availableVersions.length > 0 && <div className="border-t border-border-subtle p-6">
         <h3 className="font-semibold">Catalog versions</h3><p className="mt-2 text-xs text-muted">Historical releases may be included. A version is not an approved installation target.</p>
         <p className="mt-3 break-all rounded-lg bg-inset p-3 font-mono text-xs">{record.availableVersions.join(', ')}</p>
       </div>}
-      <div className="flex flex-wrap justify-end gap-3 border-t border-slate-100 p-6">
+      <div className="flex flex-wrap justify-end gap-3 border-t border-border-subtle p-6">
         {record.status === 'update' && <Link className="primary-button" href={`/updates/${record.id}/confirm?name=${encodeURIComponent(record.name)}`}>Review and verify <ArrowRight size={16}/></Link>}
         <button className="rounded-lg bg-inset px-4 py-2" disabled={loading} onClick={() => setRevision(value => value + 1)}><RefreshCw className="mr-2 inline" size={15}/>Refresh</button>
       </div>
@@ -67,12 +67,12 @@ export function LiveRecordDetail({ id, updates }: { id: string; updates: boolean
       <h2 className="text-lg font-semibold">Agent evidence</h2>
       <p className="mt-2 text-xs text-muted">Evidence is read from completed preview and verification jobs. It is not a live agent query.</p>
       <div className="mt-5 grid gap-5 lg:grid-cols-2">
-        <div className="rounded-lg border border-slate-200 p-4"><h3 className="font-semibold">Latest preview</h3>{preview ? <dl className="mt-3 space-y-3 text-sm">
+        <div className="rounded-lg border border-border p-4"><h3 className="font-semibold">Latest preview</h3>{preview ? <dl className="mt-3 space-y-3 text-sm">
           {[['Target version', text(preview.preview, 'targetVersion') || 'Unknown'], ['Installer type', text(preview.preview, 'installerType') || 'Not confirmed'],
             ['Installer SHA-256', text(preview.preview, 'installerSha256') || 'Not confirmed'], ['Selection validated', text(preview.preview, 'selectionValidated') || 'Not confirmed'],
             ['Checked at', new Date(preview.createdAt).toLocaleString()]].map(([label, value]) => <div key={label}><dt className="text-xs text-muted">{label}</dt><dd className="mt-1 break-all">{value}</dd></div>)}
         </dl> : <p className="mt-3 text-sm text-muted">No completed preview is recorded for this package.</p>}</div>
-        <div className="rounded-lg border border-slate-200 p-4"><h3 className="font-semibold">Latest verification</h3>{verification ? <dl className="mt-3 space-y-3 text-sm">
+        <div className="rounded-lg border border-border p-4"><h3 className="font-semibold">Latest verification</h3>{verification ? <dl className="mt-3 space-y-3 text-sm">
           {[['Architecture', text(verification.verification, 'architecture') || 'Unknown'], ['Hash matched', text(verification.verification, 'hashMatched') || 'Unknown'],
             ['Signature', text((verification.verification as Record<string, unknown> | null)?.signature, 'status') || 'Unknown'], ['Verified at', new Date(verification.createdAt).toLocaleString()]].map(([label, value]) => <div key={label}><dt className="text-xs text-muted">{label}</dt><dd className="mt-1 break-all">{value}</dd></div>)}
         </dl> : <p className="mt-3 text-sm text-muted">No completed installer verification is recorded for this package.</p>}</div>

@@ -116,7 +116,7 @@ export function LiveExecution({ id }: { id: string }) {
   return <>
     <Link href="/updates" className="text-xs text-muted hover:text-primary">Updates / Execution</Link>
     <Heading title={status?.label || 'Update execution'} description={status?.description || 'Loading stored update execution.'} action={<div className="flex flex-wrap gap-2">
-      {execution?.status === 'queued' && <button className="rounded-lg border border-slate-200 bg-white px-4 py-2" disabled={!!acting} onClick={() => void runAction('cancel')}>{acting === 'cancel' ? 'Cancelling...' : 'Cancel before launch'}</button>}
+      {execution?.status === 'queued' && <button className="secondary-button px-4 py-2" disabled={!!acting} onClick={() => void runAction('cancel')}>{acting === 'cancel' ? 'Cancelling...' : 'Cancel before launch'}</button>}
       {execution?.status === 'awaiting_restart' && <button className="primary-button" disabled={!!acting} onClick={() => void runAction('scan')}>{acting === 'scan' ? 'Starting scan...' : 'Run confirming scan'}</button>}
       {execution && ['failed', 'blocked', 'verification_failed', 'interrupted', 'expired', 'cancelled'].includes(execution.status) && <Link className="primary-button" href="/updates">Start a fresh update</Link>}
       <button className="rounded-lg bg-inset px-4 py-2" disabled={loading} onClick={() => setRevision(value => value + 1)}><RefreshCw className={loading ? 'animate-spin' : 'mr-2 inline'} size={16} />Refresh</button>
@@ -126,7 +126,7 @@ export function LiveExecution({ id }: { id: string }) {
     {!loading && !error && data && !execution && <div className="panel p-10 text-center"><h2 className="font-semibold">Execution not found</h2><p className="mt-2 text-muted">This update execution is not available for the configured device.</p></div>}
     {execution && status && <>
       <section className="panel overflow-hidden">
-        <div className="flex flex-wrap items-center justify-between gap-4 border-b border-slate-100 p-6">
+        <div className="flex flex-wrap items-center justify-between gap-4 border-b border-border-subtle p-6">
           <div className="flex items-center gap-3"><AppIcon name={execution.name} /><div><h2 className="text-xl font-semibold">{execution.name}</h2><p className="mt-1 text-sm text-muted">{execution.installedVersion} <ArrowRight size={14} className="inline" /> <span className="text-primary">{execution.targetVersion}</span></p></div></div>
           <div className="flex flex-wrap items-center gap-3"><Badge tone={status.tone}>{status.label}</Badge>{execution && active.has(execution.status) && <span className="text-xs text-muted">Elapsed {Math.max(0, Math.floor((nowMs - new Date(execution.createdAt).getTime()) / 1000))}s</span>}{lastUpdated && <span className="text-xs text-muted">Updated {lastUpdated.toLocaleTimeString()}</span>}</div>
         </div>
@@ -138,13 +138,14 @@ export function LiveExecution({ id }: { id: string }) {
               const current = index === step && execution.status !== 'succeeded';
               const failed = current && ['failed', 'blocked', 'verification_failed', 'interrupted', 'expired', 'cancelled'].includes(execution.status);
               const percent = stepPercent(execution, index, step);
-              const bar = done ? 'bg-green-500' : failed ? 'bg-red-500' : current ? 'bg-primary' : 'bg-slate-200';
-              return <li key={label} className={`rounded-xl border p-3 ${done ? 'border-green-200 bg-green-50/40' : current ? failed ? 'border-red-200 bg-red-50/40' : 'border-blue-200 bg-primary-soft/30' : 'border-slate-200 bg-white'}`}>
+              const bar = done ? 'progress-fill--success' : failed ? 'progress-fill--danger' : current ? 'progress-fill--primary' : 'bg-progress-track';
+              return <li key={label} className={`rounded-xl border p-3 ${done ? 'border-success-border bg-success-surface/40' : current ? failed ? 'border-danger-border bg-danger-surface/40' : 'border-info-border bg-primary-soft/30' : 'border-border bg-surface'}`}
+>
                 <div className="flex items-center gap-2">
-                  {done ? <CheckCircle2 size={18} className="shrink-0 text-green-600" /> : <Circle size={18} className={`shrink-0 ${current ? failed ? 'text-red-600' : 'text-primary' : 'text-muted'}`} />}
-                  <span className={`text-xs font-semibold ${done ? 'text-green-800' : current ? failed ? 'text-red-800' : 'text-primary' : 'text-muted'}`}>{label}</span>
+                  {done ? <CheckCircle2 size={18} className="shrink-0 text-success-fg" /> : <Circle size={18} className={`shrink-0 ${current ? failed ? 'text-danger-fg' : 'text-primary' : 'text-muted'}`} />}
+                  <span className={`text-xs font-semibold ${done ? 'text-success-fg' : current ? failed ? 'text-danger-fg' : 'text-primary' : 'text-muted'}`}>{label}</span>
                 </div>
-                <div className="mt-3 h-2 overflow-hidden rounded-full bg-slate-100" role="progressbar" aria-label={`${label} progress`} aria-valuenow={percent} aria-valuemin={0} aria-valuemax={100}>
+                <div className="mt-3 h-2 overflow-hidden rounded-full progress-track" role="progressbar" aria-label={`${label} progress`} aria-valuenow={percent} aria-valuemin={0} aria-valuemax={100}>
                   <div className={`progress-fill h-full rounded-full ${current && !failed ? 'is-active' : ''} ${bar}`} style={{ width: `${percent}%` }} />
                 </div>
                 <div className="mt-2 flex items-center justify-between text-[11px] text-muted"><span>{percent}%</span><span>{done ? 'Complete' : current ? failed ? 'Needs attention' : 'In progress' : 'Waiting'}</span></div>
@@ -152,16 +153,16 @@ export function LiveExecution({ id }: { id: string }) {
             })}
           </ol>
           {execution.message && <p role="status" className="mt-4 rounded-lg bg-inset p-3 text-sm text-muted">{execution.message}</p>}
-          {execution.error && <p role="alert" className="mt-4 rounded-lg bg-red-50 p-3 text-sm text-red-700">{execution.error}</p>}
-          {actionError && <p role="alert" className="mt-4 rounded-lg bg-red-50 p-3 text-sm text-red-700">{actionError}</p>}
-          {execution.status === 'awaiting_restart' && <p className="mt-4 flex items-start gap-2 rounded-lg bg-amber-50 p-3 text-sm text-amber-900"><ShieldAlert size={17} className="mt-0.5 shrink-0" />Restart Windows, then run the confirming scan.</p>}
-          {execution.status === 'succeeded' && <p className="mt-4 flex items-start gap-2 rounded-lg bg-green-50 p-3 text-sm text-green-800"><CheckCircle2 size={17} className="mt-0.5 shrink-0" />Update confirmed{execution.confirmedAt ? ` at ${new Date(execution.confirmedAt).toLocaleString()}` : ''}.</p>}
+          {execution.error && <p role="alert" className="mt-4 notice notice--danger text-sm">{execution.error}</p>}
+          {actionError && <p role="alert" className="mt-4 notice notice--danger text-sm">{actionError}</p>}
+          {execution.status === 'awaiting_restart' && <p className="mt-4 flex items-start gap-2 notice notice--warning text-sm"><ShieldAlert size={17} className="mt-0.5 shrink-0" />Restart Windows, then run the confirming scan.</p>}
+          {execution.status === 'succeeded' && <p className="mt-4 flex items-start gap-2 notice notice--success text-sm"><CheckCircle2 size={17} className="mt-0.5 shrink-0" />Update confirmed{execution.confirmedAt ? ` at ${new Date(execution.confirmedAt).toLocaleString()}` : ''}.</p>}
           {status.action && !['succeeded', 'awaiting_restart'].includes(execution.status) && <p className="mt-4 rounded-lg bg-inset p-3 text-sm text-muted">{status.action}</p>}
         </div>
       </section>
       <details className="panel overflow-hidden">
         <summary className="cursor-pointer list-none p-6 font-semibold">Technical details <span className="ml-2 text-xs font-normal text-muted">(optional)</span></summary>
-        <div className="border-t border-slate-100 p-6">
+        <div className="border-t border-border-subtle p-6">
           <dl className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
             {[['Package ID', execution.packageId], ['Execution profile', execution.profile], ['Installer type', execution.installerType], ['Installer SHA-256', execution.installerSha256],
               ['Scope', execution.scope], ['Queued at', new Date(execution.createdAt).toLocaleString()],
@@ -173,12 +174,12 @@ export function LiveExecution({ id }: { id: string }) {
       </details>
       <details className="panel overflow-hidden">
         <summary className="cursor-pointer list-none p-6 font-semibold">Activity log <span className="ml-2 text-xs font-normal text-muted">(optional)</span></summary>
-        <div className="border-t border-slate-100 p-6">
-          {execution.jobs.length ? <div className="overflow-x-auto"><table className="w-full"><thead><tr><th>Operation</th><th>State</th><th>Created</th><th>Finished</th></tr></thead><tbody>{execution.jobs.map(job => <tr key={job.id}><td className="text-xs font-medium">{job.operation}</td><td><Badge>{job.state}</Badge>{job.error && <p className="mt-1 text-xs text-red-700">{job.error}</p>}</td><td className="text-xs">{new Date(job.createdAt).toLocaleString()}</td><td className="text-xs">{job.finishedAt ? new Date(job.finishedAt).toLocaleString() : 'Pending'}</td></tr>)}</tbody></table></div>
+        <div className="border-t border-border-subtle p-6">
+          {execution.jobs.length ? <div className="overflow-x-auto"><table className="w-full"><thead><tr><th>Operation</th><th>State</th><th>Created</th><th>Finished</th></tr></thead><tbody>{execution.jobs.map(job => <tr key={job.id}><td className="text-xs font-medium">{job.operation}</td><td><Badge>{job.state}</Badge>{job.error && <p className="mt-1 text-xs text-danger-fg">{job.error}</p>}</td><td className="text-xs">{new Date(job.createdAt).toLocaleString()}</td><td className="text-xs">{job.finishedAt ? new Date(job.finishedAt).toLocaleString() : 'Pending'}</td></tr>)}</tbody></table></div>
             : <p className="text-sm text-muted">No linked agent jobs are recorded yet.</p>}
         </div>
       </details>
-      <div className="flex flex-wrap justify-end gap-3"><Link className="rounded-lg border border-slate-200 bg-white px-4 py-2" href="/history">View history</Link><Link className="primary-button" href="/updates">Back to updates</Link></div>
+      <div className="flex flex-wrap justify-end gap-3"><Link className="secondary-button px-4 py-2" href="/history">View history</Link><Link className="primary-button" href="/updates">Back to updates</Link></div>
     </>}
   </>;
 }

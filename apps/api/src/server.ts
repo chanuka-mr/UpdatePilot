@@ -366,7 +366,7 @@ const server = createServer(async (req, res) => {
       sendJson(res, 200, { state: 'empty', rows: [], total: 0, page: 1, pageSize: 10 });
       return;
     }
-    if (url.pathname === '/api/v1/security') {
+    if (['/api/v1/security', '/api/v1/security/findings'].includes(url.pathname)) {
       sendJson(res, 200, { state: 'empty', findings: [] });
       return;
     }
@@ -414,7 +414,7 @@ const server = createServer(async (req, res) => {
     return;
   }
 
-  if (url.pathname === '/api/v1/security') {
+  if (['/api/v1/security', '/api/v1/security/findings'].includes(url.pathname)) {
     try {
       sendJson(res, 200, await readSecurity(db, deviceKey));
     } catch (error) {

@@ -218,7 +218,7 @@ export function UpdateConfirmation({ recordId, name }: { recordId: string; name:
   return <><Link href="/updates" className="text-xs text-muted">Updates / Confirm Update</Link>
     <Heading title="Confirm Update" description="Step 3 of 3: review the exact release, verify the installer, then confirm the update." />
     <section className="panel overflow-hidden">
-      <div className="flex flex-wrap items-center justify-between gap-4 border-b border-slate-100 p-6">
+      <div className="flex flex-wrap items-center justify-between gap-4 border-b border-border-subtle p-6">
         <div className="flex items-center gap-3">
           <AppIcon name={displayName} />
           <div>
@@ -230,27 +230,27 @@ export function UpdateConfirmation({ recordId, name }: { recordId: string; name:
       </div>
       {!preview && !error && !loading && <div className="p-6"><p role="status" className="text-muted">{attempt === 0 ? 'No stored preview for this update. Request a read-only preview to continue.' : phase}</p><button className="primary-button mt-4" onClick={() => setAttempt(value => value + 1)}>Request preview</button></div>}
       {!preview && !error && loading && <p role="status" className="p-6 text-muted">{phase} - Keep the paired agent running. This reads package metadata without downloading or installing an application.</p>}
-      {error && <div role="alert" className="p-6"><p className="rounded-lg bg-red-50 p-3 text-sm text-red-700">{error}</p><button className="mt-3 text-primary underline" onClick={() => setAttempt(value => value + 1)}>Retry preview request</button></div>}
+      {error && <div role="alert" className="p-6"><p className="notice notice--danger text-sm">{error}</p><button className="mt-3 text-primary underline" onClick={() => setAttempt(value => value + 1)}>Retry preview request</button></div>}
       {preview && <>
         <div className="grid gap-6 p-6 md:grid-cols-[1fr_auto_1fr]">
           <div className="rounded-xl bg-inset p-6"><p className="text-xs font-medium text-muted">Currently Installed</p><p className="mt-4 break-all font-mono text-4xl font-semibold">{preview.installedVersion}</p><p className="mt-3 text-xs text-muted">Reported by the latest stored scan</p></div>
           <ArrowRight className="self-center text-muted" />
           <div className="rounded-xl bg-primary-soft/40 p-6"><p className="text-xs font-medium text-primary">Target Version</p><p className="mt-4 break-all font-mono text-4xl font-semibold text-primary">{preview.targetVersion || 'Unknown'}</p><p className="mt-3 text-xs text-muted">Catalog candidate, not an approved target</p></div>
         </div>
-        <dl className="mx-6 mb-6 grid gap-4 rounded-lg border border-slate-200 p-5 sm:grid-cols-2">
+        <dl className="mx-6 mb-6 grid gap-4 rounded-lg border border-border p-5 sm:grid-cols-2">
           {[['Installer type', preview.installerType || 'Not confirmed'], ['Installer SHA-256', preview.installerSha256 || 'Not confirmed'], ['Installation scope', preview.scope], ['Architecture', preview.architecture], ['Publisher', preview.publisher || 'Unknown'], ['Source', 'WinGet'], ['Current-device selection', preview.selectionValidated ? 'Validated metadata' : 'Not confirmed'], ['Checked at', new Date(preview.checkedAt).toLocaleString()]].map(([label, value]) => <div key={label}><dt className="text-xs text-muted">{label}</dt><dd className="mt-1 break-all font-medium">{value}</dd></div>)}
         </dl>
       </>}
     </section>
     {preview && <section className="panel p-6">
-      <h2 className="flex items-center gap-2 text-lg font-semibold"><ShieldCheck size={20} className="text-blue-600" />Installer verification</h2>
+      <h2 className="flex items-center gap-2 text-lg font-semibold"><ShieldCheck size={20} className="text-info-fg" />Installer verification</h2>
       <p className="mt-2 text-sm text-muted">Download the exact installer to a temporary folder and check its SHA-256, Authenticode signature, and architecture. The installer is never executed, and temporary files are removed.</p>
       <div className="mt-4 flex flex-wrap items-center gap-3">
         <button className="primary-button" disabled={!verificationRequestReady || verifying} onClick={() => void requestVerification()}>{verifying ? `Verifying - ${verifyPhase || 'requesting'}` : verification ? 'Re-verify installer' : 'Verify installer'}</button>
         {verification && <Badge tone={verificationReady ? 'success' : 'danger'}>{verificationReady ? 'Verification evidence recorded' : 'Verification incomplete'}</Badge>}
       </div>
       {(verifying || verification || verifyError) && (
-        <div className="mt-4 rounded-xl border border-slate-200 bg-white p-4">
+        <div className="mt-4 rounded-xl border border-border bg-surface p-4">
           <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
             <span className="font-medium text-foreground">{verifyStageLabel}</span>
             <div className="flex items-center gap-3 text-muted">
@@ -258,27 +258,27 @@ export function UpdateConfirmation({ recordId, name }: { recordId: string; name:
               <span className="font-semibold text-foreground">{verifyPercent}%</span>
             </div>
           </div>
-          <div className="mt-2.5 h-2 overflow-hidden rounded-full bg-slate-100" role="progressbar" aria-label="Installer verification progress" aria-valuenow={verifyPercent} aria-valuemin={0} aria-valuemax={100}>
+          <div className="mt-2.5 h-2 overflow-hidden rounded-full progress-track" role="progressbar" aria-label="Installer verification progress" aria-valuenow={verifyPercent} aria-valuemin={0} aria-valuemax={100}>
             <div
-              className={`progress-fill h-full rounded-full ${verifying ? 'is-active bg-primary' : verification ? (verificationReady ? 'bg-green-500' : 'bg-amber-500') : 'bg-red-500'}`}
+              className={`progress-fill h-full rounded-full ${verifying ? 'is-active progress-fill--primary' : verification ? (verificationReady ? 'progress-fill--success' : 'progress-fill--warning') : 'progress-fill--danger'}`}
               style={{ width: `${verifyPercent}%` }}
             />
           </div>
         </div>
       )}
-      {verifyError && <p role="alert" className="mt-3 rounded-lg bg-red-50 p-3 text-sm text-red-700">{verifyError}</p>}
-      {verifyBlockers.map(code => { const info = blockerInfo(code); return <div key={code} className="mt-2 rounded-lg bg-amber-50 p-3 text-xs text-amber-900"><strong>{info.label}.</strong> {info.description} {info.action}</div>; })}
-      {identityReady && !scopeKnown && <p role="alert" className="mt-3 rounded-lg bg-amber-50 p-3 text-sm text-amber-900">Verification is unavailable because UpdatePilot could not determine whether this app is installed for the current user or for all users. Run a fresh scan and preview after updating the Windows agent.</p>}
+      {verifyError && <p role="alert" className="mt-3 notice notice--danger text-sm">{verifyError}</p>}
+      {verifyBlockers.map(code => { const info = blockerInfo(code); return <div key={code} className="mt-2 notice notice--warning"><strong>{info.label}.</strong> {info.description} {info.action}</div>; })}
+      {identityReady && !scopeKnown && <p role="alert" className="mt-3 notice notice--warning text-sm">Verification is unavailable because UpdatePilot could not determine whether this app is installed for the current user or for all users. Run a fresh scan and preview after updating the Windows agent.</p>}
       {verifying && <p role="status" className="mt-3 text-sm text-muted">Keep the paired agent running. The download can take several minutes; no installer is executed.</p>}
-      {verification && <dl className="mt-5 grid gap-4 rounded-lg border border-slate-200 p-5 sm:grid-cols-2">
+      {verification && <dl className="mt-5 grid gap-4 rounded-lg border border-border p-5 sm:grid-cols-2">
         {[['Architecture', verification.architecture], ['Architecture compatibility', verification.architectureCompatible ? 'Compatible' : 'Not compatible'], ['SHA-256 match', verification.hashMatched ? 'Matched' : 'Not matched'], ['Signature status', verification.signature.status], ['Signer', verification.signature.signerSubject || 'Not available'], ['Signer thumbprint', verification.signature.signerThumbprint || 'Not available'], ['Timestamped', verification.signature.timestamped ? 'Yes' : 'No'], ['Publisher match', verification.publisherMatch], ['Verified at', new Date(verification.verifiedAt).toLocaleString()]].map(([label, value]) => <div key={label}><dt className="text-xs text-muted">{label}</dt><dd className="mt-1 break-all font-medium">{value}</dd></div>)}
       </dl>}
       <p className="mt-4 rounded-lg bg-inset p-3 text-xs leading-5 text-muted">Verification evidence is reported by the paired agent and re-bound by the backend to this preview. Publisher matching is recorded for review and is not yet a hard gate. A valid signature, matching hash, and compatible architecture are required before the execution gate can open.</p>
     </section>}
     {preview && <section className="panel p-6">
-      <h2 className="flex items-center gap-2 text-lg font-semibold"><ShieldAlert size={20} className="text-amber-600" />Warnings and limitations</h2>
+      <h2 className="flex items-center gap-2 text-lg font-semibold"><ShieldAlert size={20} className="text-warning-fg" />Warnings and limitations</h2>
       <ul className="mt-4 space-y-3 text-sm leading-6">
-        <li className="rounded-lg bg-amber-50 p-3 text-amber-900">{preview.reason}</li>
+        <li className="notice notice--warning">{preview.reason}</li>
         <li className="rounded-lg bg-inset p-3 text-muted">{verification ? 'Signature and architecture evidence applies only to the downloaded file matched by the preview SHA-256. Scope compatibility and reboot requirements remain unverified.' : 'Installer signature and architecture have not been verified. Run Verify installer to download and inspect the exact file.'}</li>
         <li className="rounded-lg bg-inset p-3 text-muted">Scope compatibility and reboot requirements are not verified.</li>
         <li className="rounded-lg bg-inset p-3 text-muted">A catalog candidate is not an approved installation target.</li>
@@ -286,15 +286,15 @@ export function UpdateConfirmation({ recordId, name }: { recordId: string; name:
     </section>}
     {preview && <section className="panel p-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <h2 className="flex items-center gap-2 text-lg font-semibold"><ShieldCheck size={20} className={readiness?.canStart ? 'text-green-600' : 'text-amber-600'} />Execution readiness</h2>
-        <button className="inline-flex items-center gap-2 rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs" disabled={readinessLoading} onClick={() => setReadinessRevision(value => value + 1)}><RefreshCw size={14} className={readinessLoading ? 'animate-spin' : ''} />Recheck</button>
+        <h2 className="flex items-center gap-2 text-lg font-semibold"><ShieldCheck size={20} className={readiness?.canStart ? 'text-success-fg' : 'text-warning-fg'} />Execution readiness</h2>
+        <button className="inline-flex items-center gap-2 rounded-lg border border-border bg-surface px-3 py-1.5 text-xs" disabled={readinessLoading} onClick={() => setReadinessRevision(value => value + 1)}><RefreshCw size={14} className={readinessLoading ? 'animate-spin' : ''} />Recheck</button>
       </div>
       <p className="mt-2 text-sm text-muted">The backend checks the execution flag, agent heartbeat, current scan, installer identity, and verification evidence before an update can start.</p>
       {readinessLoading && <p role="status" className="mt-4 rounded-lg bg-inset p-3 text-sm text-muted">Checking execution readiness...</p>}
-      {readinessError && <div role="alert" className="mt-4 rounded-lg bg-red-50 p-3 text-sm text-red-700">{readinessError} <button className="underline" onClick={() => setReadinessRevision(value => value + 1)}>Retry</button></div>}
-      {!readinessLoading && !readinessError && readiness?.canStart && <div className="mt-4 rounded-lg bg-green-50 p-4 text-sm leading-6 text-green-800"><strong>All execution checks pass.</strong> You can start after you review the evidence and tick the confirmation box. The agent will re-download and recheck the exact installer before launch.</div>}
+      {readinessError && <div role="alert" className="mt-4 notice notice--danger text-sm">{readinessError} <button className="underline" onClick={() => setReadinessRevision(value => value + 1)}>Retry</button></div>}
+      {!readinessLoading && !readinessError && readiness?.canStart && <div className="mt-4 notice notice--success text-sm leading-6"><strong>All execution checks pass.</strong> You can start after you review the evidence and tick the confirmation box. The agent will re-download and recheck the exact installer before launch.</div>}
       {!readinessLoading && !readinessError && readiness && !readiness.canStart && <ul className="mt-4 space-y-2">
-        {readinessBlockers.map(code => { const info = blockerInfo(code); return <li key={code} className="rounded-lg bg-amber-50 p-3 text-sm leading-6 text-amber-900"><strong>{info.label}.</strong> {info.description} {info.action && <span className="font-medium">{info.action}</span>}</li>; })}
+        {readinessBlockers.map(code => { const info = blockerInfo(code); return <li key={code} className="notice notice--warning leading-6"><strong>{info.label}.</strong> {info.description} {info.action && <span className="font-medium">{info.action}</span>}</li>; })}
       </ul>}
       {readiness?.profile && <p className="mt-4 rounded-lg bg-inset p-3 text-xs text-muted">Allowlisted execution profile: <span className="font-mono">{String(readiness.profile)}</span></p>}
       <p className="mt-4 rounded-lg bg-inset p-3 text-xs leading-5 text-muted">{preview.scope === 'machine' ? 'Machine-scope upgrades typically require administrator elevation and may show a UAC prompt.' : preview.scope === 'user' ? 'Current-user scope may not require elevation, but WinGet can still prompt.' : 'Elevation requirements cannot be determined while the installation scope is unknown.'}</p>
@@ -302,13 +302,13 @@ export function UpdateConfirmation({ recordId, name }: { recordId: string; name:
     <section className="panel p-6">
       <h2 className="text-lg font-semibold">Explicit confirmation</h2>
       {!preview && <p className="mt-2 text-sm text-muted">Confirmation becomes available after the agent resolves installer identity.</p>}
-      {preview && !identityReady && <p role="alert" className="mt-3 rounded-lg bg-amber-50 p-3 text-sm text-amber-900">Confirmation is blocked because the target version, installer type, SHA-256, or current-device selection is not verified. Request a fresh scan and preview.</p>}
-      <label className={`mt-4 flex items-start gap-3 text-sm ${!identityReady ? 'opacity-60' : ''}`}><input type="checkbox" className="mt-1 size-4 accent-blue-600" checked={acknowledged} disabled={!identityReady || confirmed || starting} onChange={event => setAcknowledged(event.target.checked)} /><span>I have reviewed the target version, installer type, SHA-256, scope, verification evidence, and warnings above, and I confirm this exact update.</span></label>
-      <div className="mt-5 flex flex-wrap justify-end gap-3"><Link href="/updates" className="rounded-lg bg-white px-4 py-2 text-muted">Cancel</Link><button className="primary-button" disabled={!canConfirm} onClick={() => void startUpdate()}><ShieldCheck size={17} />{starting ? 'Starting verified update...' : confirmed ? 'Update queued' : 'Confirm and start update'}</button></div>
-      {!verificationReady && identityReady && <p className="mt-4 rounded-lg bg-amber-50 p-3 text-sm text-amber-900">Run installer verification successfully before starting this update.</p>}
-      {readiness && !readiness.canStart && identityReady && verificationReady && <p className="mt-4 rounded-lg bg-amber-50 p-3 text-sm text-amber-900">Resolve the execution readiness blockers above before starting this update.</p>}
-      {startError && <div role="alert" className="mt-5 rounded-lg bg-red-50 p-4 text-sm leading-6 text-red-700"><strong>{startError}</strong>{startBlockers.map(code => { const info = blockerInfo(code); return <p key={code}>{info.label}: {info.description} {info.action}</p>; })}</div>}
-      {confirmed && <div role="status" className="mt-5 rounded-lg bg-green-50 p-4 text-sm leading-6 text-green-800"><strong>Update queued.</strong> Follow the execution page for live agent progress. No installer is launched until the agent re-verifies the downloaded file.</div>}
+      {preview && !identityReady && <p role="alert" className="mt-3 notice notice--warning text-sm">Confirmation is blocked because the target version, installer type, SHA-256, or current-device selection is not verified. Request a fresh scan and preview.</p>}
+      <label className={`mt-4 flex items-start gap-3 text-sm ${!identityReady ? 'opacity-60' : ''}`}><input type="checkbox" className="mt-1 size-4 accent-info-solid" checked={acknowledged} disabled={!identityReady || confirmed || starting} onChange={event => setAcknowledged(event.target.checked)} /><span>I have reviewed the target version, installer type, SHA-256, scope, verification evidence, and warnings above, and I confirm this exact update.</span></label>
+      <div className="mt-5 flex flex-wrap justify-end gap-3"><Link href="/updates" className="rounded-lg bg-surface px-4 py-2 text-muted">Cancel</Link><button className="primary-button" disabled={!canConfirm} onClick={() => void startUpdate()}><ShieldCheck size={17} />{starting ? 'Starting verified update...' : confirmed ? 'Update queued' : 'Confirm and start update'}</button></div>
+      {!verificationReady && identityReady && <p className="mt-4 notice notice--warning text-sm">Run installer verification successfully before starting this update.</p>}
+      {readiness && !readiness.canStart && identityReady && verificationReady && <p className="mt-4 notice notice--warning text-sm">Resolve the execution readiness blockers above before starting this update.</p>}
+      {startError && <div role="alert" className="mt-5 notice notice--danger text-sm leading-6"><strong>{startError}</strong>{startBlockers.map(code => { const info = blockerInfo(code); return <p key={code}>{info.label}: {info.description} {info.action}</p>; })}</div>}
+      {confirmed && <div role="status" className="mt-5 notice notice--success text-sm leading-6"><strong>Update queued.</strong> Follow the execution page for live agent progress. No installer is launched until the agent re-verifies the downloaded file.</div>}
     </section>
   </>;
 }

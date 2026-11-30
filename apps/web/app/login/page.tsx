@@ -2,7 +2,8 @@
 
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { ShieldCheck } from 'lucide-react';
+import { ThemeToggle } from '../../components/ui/theme-toggle';
+import { BrandLogo } from '../../components/ui/brand';
 
 export default function LoginPage() {
   const router = useRouter();
@@ -39,16 +40,14 @@ export default function LoginPage() {
   return (
     <div className="flex min-h-screen items-center justify-center bg-background px-4 py-12">
       <div className="panel w-full max-w-md space-y-6 p-6 sm:p-8">
-        <div className="flex items-center gap-3">
-          <span className="flex size-10 items-center justify-center rounded-xl bg-primary text-white">
-            <ShieldCheck size={24} />
-          </span>
-          <div>
-            <h1 className="text-lg font-semibold">UpdatePilot</h1>
-            <p className="text-xs text-muted">
-              {mode === 'login' ? 'Sign in to manage your Windows devices' : 'Create your private UpdatePilot account'}
-            </p>
+        <div className="space-y-2">
+          <div className="flex items-center justify-between">
+            <BrandLogo height={52} />
+            <ThemeToggle />
           </div>
+          <p className="text-xs text-muted">
+            {mode === 'login' ? 'Sign in to manage your Windows devices' : 'Create your private UpdatePilot account'}
+          </p>
         </div>
 
         <form onSubmit={onSubmit} className="space-y-4">
@@ -60,7 +59,7 @@ export default function LoginPage() {
                 value={name}
                 onChange={e => setName(e.target.value)}
                 maxLength={80}
-                className="w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm outline-none focus:border-primary"
+                className="field w-full px-3 py-2 text-sm outline-none"
                 placeholder="Your name"
               />
             </label>
@@ -74,7 +73,7 @@ export default function LoginPage() {
               autoComplete="email"
               value={email}
               onChange={e => setEmail(e.target.value)}
-              className="w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm outline-none focus:border-primary"
+              className="field w-full px-3 py-2 text-sm outline-none"
               placeholder="you@example.com"
             />
           </label>
@@ -88,13 +87,13 @@ export default function LoginPage() {
               autoComplete={mode === 'login' ? 'current-password' : 'new-password'}
               value={password}
               onChange={e => setPassword(e.target.value)}
-              className="w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm outline-none focus:border-primary"
+              className="field w-full px-3 py-2 text-sm outline-none"
               placeholder={mode === 'signup' ? 'At least 12 characters' : 'Enter your password'}
             />
           </label>
 
           {error && (
-            <p role="alert" className="rounded-lg bg-red-50 px-3 py-2 text-xs text-red-700">
+            <p role="alert" className="notice notice--danger">
               {error}
             </p>
           )}
@@ -104,7 +103,7 @@ export default function LoginPage() {
           </button>
         </form>
 
-        <div className="border-t border-slate-100 pt-4 text-center text-xs text-muted">
+        <div className="border-t border-border-subtle pt-4 text-center text-xs text-muted">
           {mode === 'login' ? (
             <button type="button" className="text-primary hover:underline" onClick={() => { setMode('signup'); setError(''); }}>
               Need an account? Sign up
